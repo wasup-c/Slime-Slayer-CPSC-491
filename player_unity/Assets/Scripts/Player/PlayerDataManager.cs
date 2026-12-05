@@ -1,4 +1,5 @@
 
+using System;
 using UnityEngine;
 
 public class PlayerDataManager : MonoBehaviour
@@ -6,6 +7,10 @@ public class PlayerDataManager : MonoBehaviour
     public static PlayerDataManager Instance { get; private set; }
 
     public PlayerData Data { get; private set; }
+
+    // Raised whenever the inventory contents or quantities change,
+    // so UI can refresh instead of polling the list every frame.
+    public event Action OnInventoryChanged;
 
     private bool data_initialized = false;
 
@@ -62,6 +67,20 @@ public class PlayerDataManager : MonoBehaviour
                 new Item(startingSword, 1)
             );
         }
+
+        if (startingPotion == null && startingSword == null)
+        {
+            Debug.LogWarning(
+                "PlayerDataManager: no starting items assigned; inventory will start empty."
+            );
+        }
+
+        NotifyInventoryChanged();
+    }
+
+    private void NotifyInventoryChanged()
+    {
+        OnInventoryChanged?.Invoke();
     }
     // Check whether the player owns enough of an item
     public bool HasItem(ItemData itemData, int amount = 1)
@@ -133,6 +152,7 @@ public class PlayerDataManager : MonoBehaviour
             $"Inventory: Added {amount} {itemData.displayName}"
         );
 
+        NotifyInventoryChanged();
         return true;
     }
 
@@ -168,6 +188,7 @@ public class PlayerDataManager : MonoBehaviour
             $"Inventory: Removed {amount} {itemData.displayName}"
         );
 
+        NotifyInventoryChanged();
         return true;
     }
 
@@ -177,6 +198,7 @@ public class PlayerDataManager : MonoBehaviour
             return;
 
         Data = new PlayerData();
+        data_initialized = true;
     }
 
     public bool TrySetPlayerLevel(int newLevel)
