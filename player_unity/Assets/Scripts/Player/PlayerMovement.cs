@@ -11,6 +11,7 @@ public class PlayerMovement : MonoBehaviour
 	[SerializeField] private float dodgeDuration = 0.2f;
 	[SerializeField] private float dodgeCooldown = 0.5f;
 	[SerializeField] private int dodgeStaminaCost = 20;
+	[SerializeField] private PlayerNPCInteraction npcInteraction;
 	
 	private Rigidbody2D rb;
 	private Vector2 moveInput;
@@ -53,6 +54,19 @@ public class PlayerMovement : MonoBehaviour
     		
         rb.linearVelocity = moveInput * moveSpeed;
     }
+	private void FixedUpdate()
+
+	{
+		if (npcInteraction != null &&
+			npcInteraction.IsConversationActive)
+		{
+			rb.linearVelocity = Vector2.zero;
+			return;
+		}
+
+
+		rb.linearVelocity = movement * moveSpeed;
+	}
     
     public void Move(InputAction.CallbackContext context)
     {
@@ -67,6 +81,11 @@ public class PlayerMovement : MonoBehaviour
     		animator.SetFloat("LastInputX", moveInput.x);
     		animator.SetFloat("LastInputY", moveInput.y);
     	}
+		if (npcInteraction != null &&
+			npcInteraction.IsConversationActive)
+		{
+			return;
+		}
     	moveInput = context.ReadValue<Vector2>();
     	animator.SetFloat("InputX", moveInput.x);
     	animator.SetFloat("InputY", moveInput.y);
