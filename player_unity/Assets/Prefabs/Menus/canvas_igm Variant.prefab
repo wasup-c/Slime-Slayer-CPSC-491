@@ -2562,6 +2562,9 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 3152807271389602789}
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2239344732267514520, guid: 2517b47f07525f017b6b0cd8ba830caf, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8807619507931805468}
     - targetCorrespondingSourceObject: {fileID: 5154396962608556806, guid: 2517b47f07525f017b6b0cd8ba830caf, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3352363997839548556}
@@ -2574,7 +2577,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6133888855657764601, guid: 2517b47f07525f017b6b0cd8ba830caf, type: 3}
   m_PrefabInstance: {fileID: 5787710568486050552}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 5711079120424669280}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d98248b1e1703ad618366c969abe874f, type: 3}
@@ -2648,6 +2651,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!1 &5711079120424669280 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2239344732267514520, guid: 2517b47f07525f017b6b0cd8ba830caf, type: 3}
+  m_PrefabInstance: {fileID: 5787710568486050552}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &8807619507931805468
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5711079120424669280}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56dc7d6b7d76471db212c395d5da82e2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SlimeSLayer.Gameplay::SettingsMenuController
+  sensitivitySlider: {fileID: 0}
+  zoomSlider: {fileID: 0}
 --- !u!114 &7004742470172909636 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 3560038541366737596, guid: 2517b47f07525f017b6b0cd8ba830caf, type: 3}

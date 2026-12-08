@@ -1,37 +1,55 @@
+using Unity.Cinemachine;
 using UnityEngine;
-using UnityEngine.UI;
 
 public class CameraZoomSettings : MonoBehaviour
 {
+    [Header("Camera")]
+    [Tooltip("Assign the Cinemachine camera on this object when the scene uses Cinemachine.")]
+    [SerializeField] private CinemachineCamera virtualCamera;
+    [Tooltip("Used when the scene does not use a Cinemachine camera.")]
     [SerializeField] private Camera targetCamera;
-    [SerializeField] private Slider zoomSlider;
 
-    private const string ZoomPref = "CameraZoom";
+    private void Awake()
+    {
+        if (virtualCamera == null)
+            virtualCamera = GetComponent<CinemachineCamera>();
+
+        if (targetCamera == null)
+            targetCamera = GetComponent<Camera>();
+    }
 
     private void Start()
     {
-        if (targetCamera == null)
-        {
-            targetCamera = Camera.main;
-        }
-
-        float savedZoom = PlayerPrefs.GetFloat(
-            ZoomPref,
-            targetCamera.orthographicSize
-        );
-
-        zoomSlider.value = savedZoom;
-        SetZoom(savedZoom);
+        SetZoom(GameplaySettings.CameraZoom, saveSetting: false);
     }
 
     public void SetZoom(float zoom)
     {
-        if (targetCamera == null)
+        SetZoom(zoom, saveSetting: true);
+    }
+
+    private void SetZoom(float zoom, bool saveSetting)
+    {
+        zoom = Mathf.Clamp(
+            zoom,
+            GameplaySettings.MinCameraZoom,
+            GameplaySettings.MaxCameraZoom);
+
+        if (saveSetting)
+            GameplaySettings.SaveCameraZoom(zoom);
+
+        if (virtualCamera != null)
+        {
+            LensSettings lens = virtualCamera.Lens;
+            lens.OrthographicSize = zoom;
+            virtualCamera.Lens = lens;
             return;
+        }
 
-        targetCamera.orthographicSize = zoom;
+        if (targetCamera == null)
+            targetCamera = Camera.main;
 
-        PlayerPrefs.SetFloat(ZoomPref, zoom);
-        PlayerPrefs.Save();
+        if (targetCamera != null)
+            targetCamera.orthographicSize = zoom;
     }
 }

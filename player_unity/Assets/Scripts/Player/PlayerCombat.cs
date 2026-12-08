@@ -47,6 +47,8 @@ public class PlayerCombat : MonoBehaviour
     private bool isAttacking;
     private PlayerHealth playerHealth;
     private WeaponConfig currentWeapon;
+    private Vector2 currentAimDirection = Vector2.right;
+    private bool hasAimDirection;
     
     private PlayerData Data
     {
@@ -89,8 +91,44 @@ public class PlayerCombat : MonoBehaviour
     
     private void Update()
     {
+        UpdateAimDirection();
+
     	if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
     		TryAttack();
+    }
+
+    private void UpdateAimDirection()
+    {
+        if (Camera.main == null || Mouse.current == null)
+            return;
+
+        Vector2 mouseWorldPosition = Camera.main.ScreenToWorldPoint(
+            Mouse.current.position.ReadValue());
+        Vector2 direction = mouseWorldPosition - (Vector2)transform.position;
+
+        if (direction.sqrMagnitude <= 0.0001f)
+            return;
+
+        Vector2 targetDirection = direction.normalized;
+
+        if (!hasAimDirection)
+        {
+            currentAimDirection = targetDirection;
+            hasAimDirection = true;
+            return;
+        }
+
+        float sensitivityRange = Mathf.InverseLerp(
+            GameplaySettings.MinAimSensitivity,
+            GameplaySettings.MaxAimSensitivity,
+            GameplaySettings.AimSensitivity);
+        float responseSpeed = Mathf.Lerp(12f, 120f, sensitivityRange);
+        float blend = 1f - Mathf.Exp(-responseSpeed * Time.deltaTime);
+
+        currentAimDirection = Vector2.Lerp(
+            currentAimDirection,
+            targetDirection,
+            blend).normalized;
     }
     
     public bool TryAttack()
@@ -169,6 +207,9 @@ public class PlayerCombat : MonoBehaviour
     
     private Vector2 GetAimDirection()
     {
+        if (hasAimDirection)
+            return currentAimDirection;
+
     	if (Camera.main == null || Mouse.current == null)
     		return Vector2.right;
     		
@@ -180,11 +221,10 @@ public class PlayerCombat : MonoBehaviour
     
     private void PositionWeaponTowardMouse(WeaponConfig weapon)
     {
-    	if (Camera.main == null || Mouse.current == null)
-    		return;
-    		
-    	Vector2 mouseWorldPos = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
-    	Vector2 direction = (mouseWorldPos - (Vector2)transform.position).normalized;
+        if (!hasAimDirection && (Camera.main == null || Mouse.current == null))
+            return;
+
+        Vector2 direction = GetAimDirection();
     	
     	weapon.hitbox.transform.localPosition = direction * weapon.attackDistance;
     	
