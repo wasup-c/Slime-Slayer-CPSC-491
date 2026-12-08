@@ -1,3 +1,4 @@
+
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -54,7 +55,6 @@ public class PlayerMovement : MonoBehaviour
 		);
 	}
 
-    // Update is called once per frame
     void Update()
 	{
 		if (dodgeCooldownRemaining > 0f)
@@ -108,12 +108,12 @@ public class PlayerMovement : MonoBehaviour
     
     public void Dodge(InputAction.CallbackContext context)
     {
-    	if (!context.performed)
-    		return;
-    		
-    	TryDodge();
+        if (!context.performed)
+            return;
+
+        TryDodge();
     }
-    
+
     public bool TryDodge()
     {
 		if (IsInConversation)
@@ -141,24 +141,83 @@ public class PlayerMovement : MonoBehaviour
     	StartCoroutine(DodgeRoutine(direction));
     	return true;
     }
-    
+
+    // SCRUM-158: Restore stamina after the recovery delay.
+    private void RegenerateStamina()
+    {
+        if (playerHealth != null && playerHealth.IsDead)
+            return;
+
+        float recoveryTime = Time.deltaTime;
+
+        if (staminaRegenDelayRemaining > 0f)
+        {
+            recoveryTime = Mathf.Max(
+                0f,
+                recoveryTime - staminaRegenDelayRemaining
+            );
+
+            staminaRegenDelayRemaining = Mathf.Max(
+                0f,
+                staminaRegenDelayRemaining - Time.deltaTime
+            );
+        }
+
+        if (isDodging || recoveryTime <= 0f)
+            return;
+
+        PlayerData data = PlayerDataManager.Instance != null
+            ? PlayerDataManager.Instance.Data
+            : null;
+
+        if (data == null)
+            return;
+
+        if (data.currentStamina >= data.maxStamina)
+        {
+            staminaRegenAccumulator = 0f;
+            return;
+        }
+
+        staminaRegenAccumulator +=
+            Mathf.Max(0f, staminaRegenRate) * recoveryTime;
+
+        int staminaToRestore =
+            Mathf.FloorToInt(staminaRegenAccumulator);
+
+        if (staminaToRestore <= 0)
+            return;
+
+        data.currentStamina = Mathf.Min(
+            data.currentStamina + staminaToRestore,
+            data.maxStamina
+        );
+
+        staminaRegenAccumulator -= staminaToRestore;
+
+        if (data.currentStamina >= data.maxStamina)
+            staminaRegenAccumulator = 0f;
+    }
+
     private IEnumerator DodgeRoutine(Vector2 direction)
     {
-    	isDodging = true;
-    	dodgeCooldownRemaining = dodgeCooldown;
-    	
-    	if (playerHealth != null)
-    		playerHealth.SetDodgeInvincible(dodgeDuration);
-    	else
-    		Debug.LogError("PlayerMovement: no PlayerHealth found - dodge can't grant invincibility.");
-    		
-    	//animator.SetTrigger("Dodge");
-    	
-    	rb.linearVelocity = direction * dodgeSpeed;
-    	
-    	yield return new WaitForSeconds(dodgeDuration);
-    	
-    	rb.linearVelocity = Vector2.zero;
-    	isDodging = false;
+        isDodging = true;
+        dodgeCooldownRemaining = dodgeCooldown;
+
+        if (playerHealth != null)
+            playerHealth.SetDodgeInvincible(dodgeDuration);
+        else
+            Debug.LogError(
+                "PlayerMovement: no PlayerHealth found - dodge can't grant invincibility."
+            );
+
+        //animator.SetTrigger("Dodge");
+
+        rb.linearVelocity = direction * dodgeSpeed;
+
+        yield return new WaitForSeconds(dodgeDuration);
+
+        rb.linearVelocity = Vector2.zero;
+        isDodging = false;
     }
 }
