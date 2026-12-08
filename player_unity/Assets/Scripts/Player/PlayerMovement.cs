@@ -12,6 +12,9 @@ public class PlayerMovement : MonoBehaviour
 	[SerializeField] private float dodgeCooldown = 0.5f;
 	[SerializeField] private int dodgeStaminaCost = 20;
 	[SerializeField] private PlayerNPCInteraction npcInteraction;
+	private bool IsInConversation =>
+    npcInteraction != null &&
+    npcInteraction.IsConversationActive;
 	
 	private Rigidbody2D rb;
 	private Vector2 moveInput;
@@ -37,11 +40,16 @@ public class PlayerMovement : MonoBehaviour
 	
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
-    {
-        rb = GetComponent<Rigidbody2D>();
-        animator = GetComponent<Animator>();
-        playerHealth = GetComponent<PlayerHealth>();
-    }
+	{
+		rb = GetComponent<Rigidbody2D>();
+		animator = GetComponent<Animator>();
+		playerHealth = GetComponent<PlayerHealth>();
+
+		if (npcInteraction == null)
+		{
+			npcInteraction = GetComponent<PlayerNPCInteraction>();
+		}
+	}
 
     // Update is called once per frame
     void Update()
