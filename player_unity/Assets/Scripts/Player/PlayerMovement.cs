@@ -41,7 +41,6 @@ public class PlayerMovement : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
 	{
-		Debug.LogWarning("TEST: PlayerMovement Start() is running.");
 		rb = GetComponent<Rigidbody2D>();
 		animator = GetComponent<Animator>();
 		playerHealth = GetComponent<PlayerHealth>();
