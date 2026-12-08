@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -12,29 +11,50 @@ public class ItemEntryUI : MonoBehaviour
     public void Render(Item item)
     {
         if (item == null)
+        {
             return;
+        }
 
-        // Prefer ItemData assets
+        int quantity = Mathf.Max(1, item.quantity);
+
         if (item.data != null)
         {
-            nameText.text = item.data.displayName;
-            descriptionText.text = item.data.description;
+            if (nameText != null)
+            {
+                nameText.text = $"{item.data.displayName} x{quantity}";
+            }
 
-            icon.sprite = item.data.icon;
-            icon.enabled = item.data.icon != null;
+            if (descriptionText != null)
+            {
+                descriptionText.text = item.data.description;
+            }
+
+            if (icon != null)
+            {
+                icon.sprite = item.data.icon;
+                icon.enabled = item.data.icon != null;
+            }
 
             return;
         }
 
-        // Temporary legacy fallback
-        nameText.text = item.itemName;
+        // Keep support for older inventory items that do not use ItemData.
+        if (nameText != null)
+        {
+            nameText.text = $"{item.itemName} x{quantity}";
+        }
 
-        descriptionText.text =
-            ItemDataManager.GetDescription(item.descriptionKey);
+        if (descriptionText != null)
+        {
+            descriptionText.text =
+                ItemDataManager.GetDescription(item.descriptionKey);
+        }
 
-        Sprite sprite = ItemIconLookup.GetIcon(item);
-
-        icon.sprite = sprite;
-        icon.enabled = sprite != null;
+        if (icon != null)
+        {
+            Sprite sprite = ItemIconLookup.GetIcon(item);
+            icon.sprite = sprite;
+            icon.enabled = sprite != null;
+        }
     }
 }
