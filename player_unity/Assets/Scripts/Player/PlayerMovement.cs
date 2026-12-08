@@ -45,51 +45,55 @@ public class PlayerMovement : MonoBehaviour
 
     // Update is called once per frame
     void Update()
-    {
-    	if (dodgeCooldownRemaining > 0f)
-    		dodgeCooldownRemaining -= Time.deltaTime;
-    		
-    	if (isDodging)
-    		return;
-    		
-        rb.linearVelocity = moveInput * moveSpeed;
-    }
-	private void FixedUpdate()
-
 	{
-		if (npcInteraction != null &&
-			npcInteraction.IsConversationActive)
+		if (dodgeCooldownRemaining > 0f)
+			dodgeCooldownRemaining -= Time.deltaTime;
+
+		// Prevent player movement during NPC dialogue.
+		if (IsInConversation)
 		{
 			rb.linearVelocity = Vector2.zero;
+			animator.SetBool("isWalking", false);
 			return;
 		}
 
+		if (isDodging)
+			return;
 
-		rb.linearVelocity = movement * moveSpeed;
+		animator.SetBool(
+			"isWalking",
+			moveInput.sqrMagnitude > 0.0001f
+		);
+
+		rb.linearVelocity = moveInput * moveSpeed;
 	}
     
     public void Move(InputAction.CallbackContext context)
-    {
-    	if (context.performed && playerHealth != null && playerHealth.IsDead)
-    		Debug.Log("Cannot move when dead.");
-    		
-    	animator.SetBool("isWalking", true);
-    	
-    	if (context.canceled) 
-    	{
-    		animator.SetBool("isWalking", false);
-    		animator.SetFloat("LastInputX", moveInput.x);
-    		animator.SetFloat("LastInputY", moveInput.y);
-    	}
-		if (npcInteraction != null &&
-			npcInteraction.IsConversationActive)
+	{
+		if (context.performed &&
+			playerHealth != null &&
+			playerHealth.IsDead)
 		{
-			return;
+			Debug.Log("Cannot move when dead.");
 		}
-    	moveInput = context.ReadValue<Vector2>();
-    	animator.SetFloat("InputX", moveInput.x);
-    	animator.SetFloat("InputY", moveInput.y);
-    }
+
+		if (context.canceled)
+		{
+			animator.SetFloat("LastInputX", moveInput.x);
+			animator.SetFloat("LastInputY", moveInput.y);
+		}
+
+		moveInput = context.ReadValue<Vector2>();
+
+		animator.SetBool(
+			"isWalking",
+			!IsInConversation &&
+			moveInput.sqrMagnitude > 0.0001f
+		);
+
+		animator.SetFloat("InputX", moveInput.x);
+		animator.SetFloat("InputY", moveInput.y);
+	}
     
     public void Dodge(InputAction.CallbackContext context)
     {
@@ -101,6 +105,9 @@ public class PlayerMovement : MonoBehaviour
     
     public bool TryDodge()
     {
+		if (IsInConversation)
+        	return false;
+			
     	if (isDodging || dodgeCooldownRemaining > 0f)
     		return false;
     		

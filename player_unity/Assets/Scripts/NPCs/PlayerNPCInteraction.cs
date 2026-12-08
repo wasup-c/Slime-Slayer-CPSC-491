@@ -1,5 +1,6 @@
 using UnityEngine;
 using TMPro;
+using UnityEngine.InputSystem;
 
 public class PlayerNPCInteraction : MonoBehaviour
 {
@@ -32,13 +33,10 @@ public class PlayerNPCInteraction : MonoBehaviour
 
     private void Awake()
     {
-        if (interactionPrompt == null ||
-            dialoguePanel == null ||
-            npcNameText == null ||
-            dialogueText == null)
+        if (interactionPrompt == null)
         {
             Debug.LogError(
-                "NPC interaction UI references are missing.",
+                "NPC interaction prompt is missing.",
                 this
             );
 
@@ -46,24 +44,34 @@ public class PlayerNPCInteraction : MonoBehaviour
             return;
         }
 
-        dialoguePanel.SetActive(false);
         interactionPrompt.SetActive(false);
     }
-
     private void Update()
     {
-        if (IsConversationActive)
+        if (IsConversationActive &&
+            (activeNPC == null ||
+            !activeNPC.isActiveAndEnabled))
         {
-            if (activeNPC == null ||
-                !activeNPC.isActiveAndEnabled)
-            {
-                EndDialogue();
-            }
-
+            EndDialogue();
             return;
         }
 
-        RefreshPrompt();
+        if (Keyboard.current != null)
+        {
+            if (Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                CancelDialogue();
+            }
+            else if (Keyboard.current.eKey.wasPressedThisFrame)
+            {
+                Interact();
+            }
+        }
+
+        if (!IsConversationActive)
+        {
+            RefreshPrompt();
+        }
     }
 
     private void RefreshPrompt()
@@ -86,6 +94,7 @@ public class PlayerNPCInteraction : MonoBehaviour
         {
             if (npc == null ||
                 !npc.isActiveAndEnabled ||
+                npc.DialogueUI == null ||
                 !npc.HasDialogue ||
                 !npc.IsInRange(transform))
             {
@@ -132,7 +141,8 @@ public class PlayerNPCInteraction : MonoBehaviour
             npc == null ||
             !npc.isActiveAndEnabled ||
             !npc.HasDialogue ||
-            !npc.IsInRange(transform))
+            !npc.IsInRange(transform) ||
+            npc.DialogueUI == null)
         {
             return;
         }
@@ -142,17 +152,18 @@ public class PlayerNPCInteraction : MonoBehaviour
         IsConversationActive = true;
 
         interactionPrompt.SetActive(false);
-        dialoguePanel.SetActive(true);
 
-        npcNameText.text = npc.NPCName;
+        activeNPC.SetTalking(true);
 
         DisplayCurrentLine();
     }
 
     private void DisplayCurrentLine()
     {
-        dialogueText.text =
-            activeNPC.DialogueLines[currentLineIndex];
+        activeNPC.DialogueUI.ShowDialogue(
+            activeNPC.NPCName,
+            activeNPC.DialogueLines[currentLineIndex]
+        );
     }
 
     private void AdvanceDialogue()
@@ -185,12 +196,19 @@ public class PlayerNPCInteraction : MonoBehaviour
 
     private void EndDialogue()
     {
+        if (activeNPC != null)
+        {
+            activeNPC.SetTalking(false);
+
+            if (activeNPC.DialogueUI != null)
+            {
+                activeNPC.DialogueUI.HideDialogue();
+            }
+        }
+
         IsConversationActive = false;
         activeNPC = null;
         currentLineIndex = 0;
-
-        if (dialoguePanel != null)
-            dialoguePanel.SetActive(false);
 
         if (interactionPrompt != null &&
             isActiveAndEnabled)
