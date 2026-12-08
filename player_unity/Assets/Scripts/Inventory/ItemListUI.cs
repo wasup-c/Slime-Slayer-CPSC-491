@@ -3,44 +3,108 @@ using UnityEngine;
 
 public class ItemListUI : MonoBehaviour
 {
-    [SerializeField] ItemEntryUI entryPrefab;
-    [SerializeField] Transform contentParent;
+    [SerializeField] private ItemEntryUI entryPrefab;
+    [SerializeField] private Transform contentParent;
 
-    readonly List<GameObject> spawned = new List<GameObject>();
-    int lastCount = -1;
+    private readonly List<GameObject> spawned = new List<GameObject>();
+    private PlayerDataManager subscribedManager;
 
-    void OnEnable()
+    private void OnEnable()
+    {
+        SubscribeToCurrentManager();
+        Refresh();
+    }
+
+    private void OnDisable()
+    {
+        UnsubscribeFromManager();
+    }
+
+    private void Update()
+    {
+        // The inventory panel can become active before the persistent
+        // PlayerDataManager has finished loading. Subscribe once it appears.
+        if (PlayerDataManager.Instance != subscribedManager)
+        {
+            SubscribeToCurrentManager();
+            Refresh();
+        }
+    }
+
+    private void SubscribeToCurrentManager()
+    {
+        UnsubscribeFromManager();
+
+        subscribedManager = PlayerDataManager.Instance;
+
+        if (subscribedManager != null)
+        {
+            subscribedManager.InventoryChanged += HandleInventoryChanged;
+        }
+    }
+
+    private void UnsubscribeFromManager()
+    {
+        if (subscribedManager != null)
+        {
+            subscribedManager.InventoryChanged -= HandleInventoryChanged;
+        }
+
+        subscribedManager = null;
+    }
+
+    private void HandleInventoryChanged()
     {
         Refresh();
     }
 
-    void Update()
+    private void Refresh()
     {
-        if (PlayerDataManager.Instance == null) return;
+        PlayerDataManager manager = PlayerDataManager.Instance;
 
-        var items = PlayerDataManager.Instance.Data.inventoryItemIds;
-        if (items != null && items.Count != lastCount)
-            Refresh();
-    }
+        if (manager == null || manager.Data == null)
+        {
+            Render(null);
+            return;
+        }
 
-    void Refresh()
-    {
-        if (PlayerDataManager.Instance == null) return;
-        Render(PlayerDataManager.Instance.Data.inventoryItemIds);
+        Render(manager.Data.inventoryItemIds);
     }
 
     public void Render(List<Item> items)
     {
-        Debug.Log("Rendering " + (items == null ? 0 : items.Count) + " items");
+        Debug.Log($"Rendering { (items == null ? 0 : items.Count) } items");
 
-        foreach (var go in spawned) Destroy(go);
+        foreach (GameObject entry in spawned)
+        {
+            if (entry != null)
+            {
+                Destroy(entry);
+            }
+        }
+
         spawned.Clear();
 
-        lastCount = items == null ? 0 : items.Count;
-        if (items == null) return;
+        if (items == null)
+        {
+            return;
+        }
+
+        if (entryPrefab == null || contentParent == null)
+        {
+            Debug.LogError(
+                "ItemListUI needs both Entry Prefab and Content Parent assigned."
+            );
+            return;
+        }
 
         foreach (Item item in items)
         {
+            if (item == null)
+            {
+                continue;
+            }
+
             ItemEntryUI entry = Instantiate(entryPrefab, contentParent);
             entry.Render(item);
             spawned.Add(entry.gameObject);

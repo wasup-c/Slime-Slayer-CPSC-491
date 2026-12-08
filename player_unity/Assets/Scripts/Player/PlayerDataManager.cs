@@ -1,4 +1,4 @@
-
+using System;
 using UnityEngine;
 
 public class PlayerDataManager : MonoBehaviour
@@ -7,15 +7,17 @@ public class PlayerDataManager : MonoBehaviour
 
     public PlayerData Data { get; private set; }
 
-    private bool data_initialized = false;
-
-    // CHANGE 1: Add these fields here
     [Header("Starting Inventory")]
     [SerializeField] private ItemData startingPotion;
     [SerializeField] private ItemData startingSword;
 
+    private bool data_initialized;
+
+    public event Action InventoryChanged;
+
     private void Awake()
     {
+        // Keep the first manager that loads. It persists between scenes.
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -25,74 +27,91 @@ public class PlayerDataManager : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
 
-        Data = new PlayerData();
-        data_initialized = true;
+        InitData();
+        AddStartingItems();
     }
 
-    void Start()
+    private void OnDestroy()
     {
-        Debug.Log("Starting up the PlayerDataManager");
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
 
-        Debug.Log(@$"Name: {Data.playerName}
-        Level: {Data.level}
-        Experience: {Data.experience}
-        Current Health: {Data.currentHealth}
-        Max Health: {Data.maxHealth}
-        Current Stamina: {Data.currentStamina}
-        Max Stamina: {Data.maxStamina}
-        Strength: {Data.strength}
-        Perception: {Data.perception}
-        Agility: {Data.agility}
-        Endurance: {Data.endurance}
-        Currency: {Data.currency}");
-
-        // CHANGE 2: Replace the old sample items
-        // with ItemData-based items
-
+    private void AddStartingItems()
+    {
         if (startingPotion != null)
         {
-            Data.inventoryItemIds.Add(
-                new Item(startingPotion, 3)
+            AddItem(startingPotion, 3);
+        }
+        else
+        {
+            Debug.LogWarning(
+                "PlayerDataManager: Starting Potion is not assigned on this prefab."
             );
         }
 
         if (startingSword != null)
         {
-            Data.inventoryItemIds.Add(
-                new Item(startingSword, 1)
+            AddItem(startingSword, 1);
+        }
+        else
+        {
+            Debug.LogWarning(
+                "PlayerDataManager: Starting Sword is not assigned on this prefab."
             );
         }
     }
-    // Check whether the player owns enough of an item
+
+    public void InitData()
+    {
+        if (data_initialized && Data != null)
+        {
+            return;
+        }
+
+        Data = new PlayerData();
+        data_initialized = true;
+    }
+
     public bool HasItem(ItemData itemData, int amount = 1)
     {
-        if (Data == null || itemData == null || amount <= 0)
+        if (Data == null ||
+            Data.inventoryItemIds == null ||
+            itemData == null ||
+            amount <= 0)
+        {
             return false;
+        }
 
         int total = 0;
 
         foreach (Item item in Data.inventoryItemIds)
         {
-            if (item == null || item.data != itemData)
+            if (item == null || item.data != itemData || item.quantity < 0)
+            {
                 continue;
-
-            if (item.quantity < 0)
-                return false;
+            }
 
             total += item.quantity;
 
             if (total >= amount)
+            {
                 return true;
+            }
         }
 
         return false;
     }
 
-    // Add items only if the request is valid
     public bool AddItem(ItemData itemData, int amount)
     {
-        if (Data == null || itemData == null ||
-            amount <= 0 || itemData.maxStack < 1)
+        if (Data == null ||
+            Data.inventoryItemIds == null ||
+            itemData == null ||
+            amount <= 0 ||
+            itemData.maxStack < 1)
         {
             Debug.LogWarning("Inventory: Invalid AddItem request.");
             return false;
@@ -108,9 +127,7 @@ public class PlayerDataManager : MonoBehaviour
                 existing.quantity > itemData.maxStack ||
                 amount > itemData.maxStack - existing.quantity)
             {
-                Debug.LogWarning(
-                    "Inventory: Addition exceeds stack limit."
-                );
+                Debug.LogWarning("Inventory: Addition exceeds stack limit.");
                 return false;
             }
 
@@ -120,26 +137,24 @@ public class PlayerDataManager : MonoBehaviour
         {
             if (amount > itemData.maxStack)
             {
-                Debug.LogWarning(
-                    "Inventory: Addition exceeds stack limit."
-                );
+                Debug.LogWarning("Inventory: Addition exceeds stack limit.");
                 return false;
             }
 
             Data.inventoryItemIds.Add(new Item(itemData, amount));
         }
 
-        Debug.Log(
-            $"Inventory: Added {amount} {itemData.displayName}"
-        );
-
+        Debug.Log($"Inventory: Added {amount} {itemData.displayName}");
+        InventoryChanged?.Invoke();
         return true;
     }
 
-    // Remove items only if enough are owned
     public bool RemoveItem(ItemData itemData, int amount)
     {
-        if (Data == null || itemData == null || amount <= 0)
+        if (Data == null ||
+            Data.inventoryItemIds == null ||
+            itemData == null ||
+            amount <= 0)
         {
             Debug.LogWarning("Inventory: Invalid RemoveItem request.");
             return false;
@@ -153,45 +168,36 @@ public class PlayerDataManager : MonoBehaviour
             existing.quantity < amount ||
             existing.quantity < 0)
         {
-            Debug.LogWarning(
-                "Inventory: Insufficient item quantity."
-            );
+            Debug.LogWarning("Inventory: Insufficient item quantity.");
             return false;
         }
 
         existing.quantity -= amount;
 
         if (existing.quantity == 0)
+        {
             Data.inventoryItemIds.Remove(existing);
+        }
 
-        Debug.Log(
-            $"Inventory: Removed {amount} {itemData.displayName}"
-        );
-
+        Debug.Log($"Inventory: Removed {amount} {itemData.displayName}");
+        InventoryChanged?.Invoke();
         return true;
-    }
-
-    public void InitData()
-    {
-        if (data_initialized)
-            return;
-
-        Data = new PlayerData();
     }
 
     public bool TrySetPlayerLevel(int newLevel)
     {
         if (newLevel < 1)
         {
-            Debug.LogWarning(
-                $"Invalid player level: {newLevel}"
-            );
-
+            Debug.LogWarning($"Invalid player level: {newLevel}");
             return false;
         }
 
-        Data.level = newLevel;
+        if (Data == null)
+        {
+            InitData();
+        }
 
+        Data.level = newLevel;
         return true;
     }
 }
