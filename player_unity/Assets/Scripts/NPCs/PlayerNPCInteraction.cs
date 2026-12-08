@@ -144,6 +144,9 @@ public class PlayerNPCInteraction : MonoBehaviour
             !npc.IsInRange(transform) ||
             npc.DialogueUI == null)
         {
+            Debug.Log(
+                $"NPC dialogue started. Active = {IsConversationActive}"
+            );
             return;
         }
 
@@ -188,6 +191,9 @@ public class PlayerNPCInteraction : MonoBehaviour
 
     public void CancelDialogue()
     {
+        Debug.Log(
+            $"Cancel dialogue requested. Active = {IsConversationActive}"
+        );
         if (IsConversationActive)
         {
             EndDialogue();
@@ -207,6 +213,9 @@ public class PlayerNPCInteraction : MonoBehaviour
         }
 
         IsConversationActive = false;
+        Debug.Log(
+            $"NPC dialogue ended. Active = {IsConversationActive}"
+        );
         activeNPC = null;
         currentLineIndex = 0;
 

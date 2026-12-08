@@ -41,6 +41,7 @@ public class PlayerMovement : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
 	{
+		Debug.LogWarning("TEST: PlayerMovement Start() is running.");
 		rb = GetComponent<Rigidbody2D>();
 		animator = GetComponent<Animator>();
 		playerHealth = GetComponent<PlayerHealth>();
@@ -49,6 +50,9 @@ public class PlayerMovement : MonoBehaviour
 		{
 			npcInteraction = GetComponent<PlayerNPCInteraction>();
 		}
+		Debug.Log(
+    		$"PlayerMovement: NPC interaction assigned = {npcInteraction != null}"
+		);
 	}
 
     // Update is called once per frame
@@ -114,8 +118,11 @@ public class PlayerMovement : MonoBehaviour
     public bool TryDodge()
     {
 		if (IsInConversation)
-        	return false;
-			
+		{
+			Debug.Log("Dodge blocked: NPC conversation active.");
+			return false;
+		}
+
     	if (isDodging || dodgeCooldownRemaining > 0f)
     		return false;
     		
