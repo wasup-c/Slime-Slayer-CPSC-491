@@ -35,7 +35,7 @@ public class PlayerNPCInteraction : MonoBehaviour
     {
         if (interactionPrompt == null)
         {
-            Debug.LogError(
+            Debug.LogWarning(
                 "NPC interaction prompt is missing.",
                 this
             );
@@ -154,7 +154,10 @@ public class PlayerNPCInteraction : MonoBehaviour
         currentLineIndex = 0;
         IsConversationActive = true;
 
-        interactionPrompt.SetActive(false);
+        if (interactionPrompt != null)
+        {
+            interactionPrompt.SetActive(false);
+        }
 
         activeNPC.SetTalking(true);
 
