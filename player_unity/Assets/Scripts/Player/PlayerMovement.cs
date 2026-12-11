@@ -5,93 +5,124 @@ using UnityEngine.InputSystem;
 
 public class PlayerMovement : MonoBehaviour
 {
-    [SerializeField] private float moveSpeed = 5f;
+	[SerializeField] private float moveSpeed = 5f;
 
-    [Header("Dodge")]
-    [SerializeField] private float dodgeSpeed = 12f;
-    [SerializeField] private float dodgeDuration = 0.2f;
-    [SerializeField] private float dodgeCooldown = 0.5f;
-    [SerializeField, Min(0)] private int dodgeStaminaCost = 20;
+	[Header("Dodge")]
+	[SerializeField] private float dodgeSpeed = 12f;
+	[SerializeField] private float dodgeDuration = 0.2f;
+	[SerializeField] private float dodgeCooldown = 0.5f;
+	[SerializeField, Min(0)] private int dodgeStaminaCost = 20;
 
-    // SCRUM-158: Configurable stamina regeneration.
-    [Header("Stamina Regeneration")]
-    [SerializeField, Min(0f)]
-    private float staminaRegenRate = 10f;
+	[Header("Stamina Regeneration")]
+	[SerializeField, Min(0f)]
+	private float staminaRegenRate = 10f;
 
-    [SerializeField, Min(0f)]
-    private float staminaRegenDelay = 1f;
+	[SerializeField, Min(0f)]
+	private float staminaRegenDelay = 1f;
 
-    private Rigidbody2D rb;
-    private Vector2 moveInput;
-    private Animator animator;
-    private PlayerHealth playerHealth;
+	[Header("NPC Interaction")]
+	[SerializeField]
+	private PlayerNPCInteraction npcInteraction;
 
-    private bool isDodging;
-    private float dodgeCooldownRemaining;
+	private bool IsInConversation =>
+		npcInteraction != null &&
+		npcInteraction.IsConversationActive;
 
-    // SCRUM-158: Track recovery delay and fractional stamina.
-    private float staminaRegenDelayRemaining;
-    private float staminaRegenAccumulator;
+	private Rigidbody2D rb;
+	private Vector2 moveInput;
+	private Animator animator;
+	private PlayerHealth playerHealth;
 
-    private PlayerData Data
-    {
-        get
-        {
-            if (PlayerDataManager.Instance == null)
-            {
-                Debug.LogError(
-                    "PlayerMovement needs a PlayerDataManager in the scene."
-                );
-                return null;
-            }
+	private bool isDodging;
+	private float dodgeCooldownRemaining;
 
-            return PlayerDataManager.Instance.Data;
-        }
-    }
-
+	private float staminaRegenDelayRemaining;
+	private float staminaRegenAccumulator;
+	
+	private PlayerData Data
+	{
+		get
+		{
+			if (PlayerDataManager.Instance == null)
+			{
+				Debug.LogError("PlayerMovement needs a PlayerDataManager in the scene.");
+				return null;
+			}
+			
+			return PlayerDataManager.Instance.Data;
+		}
+	}
+	
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
-    {
-        rb = GetComponent<Rigidbody2D>();
-        animator = GetComponent<Animator>();
-        playerHealth = GetComponent<PlayerHealth>();
-    }
+	{
+		rb = GetComponent<Rigidbody2D>();
+		animator = GetComponent<Animator>();
+		playerHealth = GetComponent<PlayerHealth>();
 
-    void Update()
-    {
-        if (dodgeCooldownRemaining > 0f)
-            dodgeCooldownRemaining -= Time.deltaTime;
+		if (npcInteraction == null)
+		{
+			npcInteraction = GetComponent<PlayerNPCInteraction>();
+		}
+		Debug.Log(
+    		$"PlayerMovement: NPC interaction assigned = {npcInteraction != null}"
+		);
+	}
 
-        // SCRUM-158: Update stamina recovery each frame.
-        RegenerateStamina();
+	void Update()
+	{
+		if (dodgeCooldownRemaining > 0f)
+			dodgeCooldownRemaining -= Time.deltaTime;
 
-        if (isDodging)
-            return;
+		// Restore stamina regeneration.
+		RegenerateStamina();
 
-        rb.linearVelocity = moveInput * moveSpeed;
-    }
+		// Prevent movement during NPC dialogue.
+		if (IsInConversation)
+		{
+			rb.linearVelocity = Vector2.zero;
+			animator.SetBool("isWalking", false);
+			return;
+		}
 
+		if (isDodging)
+			return;
+
+		animator.SetBool(
+			"isWalking",
+			moveInput.sqrMagnitude > 0.0001f
+		);
+
+		rb.linearVelocity = moveInput * moveSpeed;
+	}
+    
     public void Move(InputAction.CallbackContext context)
-    {
-        if (context.performed &&
-            playerHealth != null &&
-            playerHealth.IsDead)
-            Debug.Log("Cannot move when dead.");
+	{
+		if (context.performed &&
+			playerHealth != null &&
+			playerHealth.IsDead)
+		{
+			Debug.Log("Cannot move when dead.");
+		}
 
-        animator.SetBool("isWalking", true);
+		if (context.canceled)
+		{
+			animator.SetFloat("LastInputX", moveInput.x);
+			animator.SetFloat("LastInputY", moveInput.y);
+		}
 
-        if (context.canceled)
-        {
-            animator.SetBool("isWalking", false);
-            animator.SetFloat("LastInputX", moveInput.x);
-            animator.SetFloat("LastInputY", moveInput.y);
-        }
+		moveInput = context.ReadValue<Vector2>();
 
-        moveInput = context.ReadValue<Vector2>();
+		animator.SetBool(
+			"isWalking",
+			!IsInConversation &&
+			moveInput.sqrMagnitude > 0.0001f
+		);
 
-        animator.SetFloat("InputX", moveInput.x);
-        animator.SetFloat("InputY", moveInput.y);
-    }
-
+		animator.SetFloat("InputX", moveInput.x);
+		animator.SetFloat("InputY", moveInput.y);
+	}
+    
     public void Dodge(InputAction.CallbackContext context)
     {
         if (!context.performed)
@@ -101,41 +132,48 @@ public class PlayerMovement : MonoBehaviour
     }
 
     public bool TryDodge()
-    {
-        if (isDodging || dodgeCooldownRemaining > 0f)
-            return false;
+	{
+		// Prevent dodging during NPC dialogue.
+		if (IsInConversation)
+		{
+			Debug.Log("Dodge blocked: NPC conversation active.");
+			return false;
+		}
 
-        if (playerHealth != null && playerHealth.IsDead)
-        {
-            Debug.Log("Cannot dodge when dead.");
-            return false;
-        }
+		if (isDodging || dodgeCooldownRemaining > 0f)
+			return false;
 
-        PlayerData data = Data;
-        int staminaCost = Mathf.Max(0, dodgeStaminaCost);
+		if (playerHealth != null && playerHealth.IsDead)
+		{
+			Debug.Log("Cannot dodge when dead.");
+			return false;
+		}
 
-        if (data == null ||
-            data.currentStamina < staminaCost)
-            return false;
+		PlayerData data = Data;
+		int staminaCost = Mathf.Max(0, dodgeStaminaCost);
 
-        // SCRUM-158: Deduct stamina only on a valid dodge.
-        data.currentStamina -= staminaCost;
+		if (data == null ||
+			data.currentStamina < staminaCost)
+			return false;
 
-        // Restart stamina recovery delay.
-        staminaRegenDelayRemaining =
-            Mathf.Max(0f, staminaRegenDelay);
+		// Deduct stamina for a valid dodge.
+		data.currentStamina -= staminaCost;
 
-        staminaRegenAccumulator = 0f;
+		// Restart stamina recovery delay.
+		staminaRegenDelayRemaining =
+			Mathf.Max(0f, staminaRegenDelay);
 
-        Vector2 direction =
-            moveInput.sqrMagnitude > 0.0001f
-                ? moveInput.normalized
-                : Vector2.right;
+		staminaRegenAccumulator = 0f;
 
-        StartCoroutine(DodgeRoutine(direction));
+		Vector2 direction =
+			moveInput.sqrMagnitude > 0.0001f
+				? moveInput.normalized
+				: Vector2.right;
 
-        return true;
-    }
+		StartCoroutine(DodgeRoutine(direction));
+
+		return true;
+	}
 
     // SCRUM-158: Restore stamina after the recovery delay.
     private void RegenerateStamina()
