@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: 8345268347425347882}
   - component: {fileID: 1021630925281499778}
   - component: {fileID: 6917301077828664817}
+  - component: {fileID: 6999841631173917836}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -304,6 +305,7 @@ MonoBehaviour:
   dodgeDuration: 0.2
   dodgeCooldown: 0.5
   dodgeStaminaCost: 20
+  npcInteraction: {fileID: 6999841631173917836}
 --- !u!95 &4317018430299326455
 Animator:
   serializedVersion: 7
@@ -475,6 +477,26 @@ MonoBehaviour:
   fillTint: {r: 1, g: 1, b: 1, a: 1}
   emptyTint: {r: 0.25, g: 0.25, b: 0.25, a: 1}
   sortingOrderOffset: 10
+--- !u!114 &6999841631173917836
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3458514357529335153}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e94121dc02a9321487b57d0c4d8f537, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SlimeSLayer.Gameplay::PlayerNPCInteraction
+  npcs:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  interactionPrompt: {fileID: 0}
+  dialoguePanel: {fileID: 0}
+  npcNameText: {fileID: 0}
+  dialogueText: {fileID: 0}
 --- !u!1 &6023926108868370620
 GameObject:
   m_ObjectHideFlags: 0

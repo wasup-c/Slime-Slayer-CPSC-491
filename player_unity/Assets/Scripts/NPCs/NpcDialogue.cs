@@ -1,102 +1,75 @@
 
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public class NPCDialogue : MonoBehaviour
 {
     [Header("Dialogue UI")]
-    [SerializeField] private DialogueUI dialogueUI;
+    [SerializeField]
+    private DialogueUI dialogueUI;
 
     [Header("NPC Information")]
-    [SerializeField] private string npcName = "Village Elder";
+    [SerializeField]
+    private string npcName = "Village Elder";
 
+    // Preserve the original dialogue field.
     [TextArea(2, 5)]
     [SerializeField]
     private string dialogue =
         "Hello adventurer! Can you help our village?";
 
-    [Header("Interaction")]
-    [SerializeField] private float interactionRange = 2f;
+    [SerializeField, TextArea(2, 5)]
+    private string[] dialogueLines;
 
-    private Transform player;
+    [Header("Interaction")]
+    [SerializeField]
+    private float interactionRange = 2f;
+
     private NPCPatrol patrol;
-    private bool isTalking = false;
-    float distance;
+
+    public string NPCName => npcName;
+
+    public DialogueUI DialogueUI => dialogueUI;
+
+    public string[] DialogueLines
+    {
+        get
+        {
+            if (dialogueLines != null &&
+                dialogueLines.Length > 0)
+            {
+                return dialogueLines;
+            }
+
+            if (!string.IsNullOrWhiteSpace(dialogue))
+                return new string[] { dialogue };
+
+            return System.Array.Empty<string>();
+        }
+    }
+
+    public bool HasDialogue =>
+        DialogueLines.Length > 0;
 
     private void Awake()
     {
         patrol = GetComponent<NPCPatrol>();
     }
 
-    private void Start()
-    {
-        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
-
-        if (playerObject != null)
-        {
-            player = playerObject.transform;
-        }
-        else
-        {
-            Debug.LogWarning("NPCDialogue: Player not found.");
-        }
-
-        Debug.Log($"player: {player.position.x}, {player.position.y}");
-        Debug.Log($"player object transform: {playerObject.transform.position.x}, {playerObject.transform.position.y}");
-    }
-
-    private void Update()
+    public bool IsInRange(Transform player)
     {
         if (player == null)
-            return;
+            return false;
 
-        distance = Vector2.Distance(
+        return Vector2.Distance(
             transform.position,
             player.position
-        );
-        if (Keyboard.current != null &&
-    Keyboard.current.eKey.wasPressedThisFrame)
-        {
-            if (isTalking)
-            {
-                EndDialogue();
-            }
-            else if (distance <= interactionRange)
-            {
-                
-                Debug.Log($"player: {player.position.x}, {player.position.y}");
-                Debug.Log($"quest giver: {transform.position.x}, {transform.position.y}");
-                Debug.Log($"Distance: {distance}");
-                StartDialogue();
-            }
-        }
+        ) <= interactionRange;
     }
 
-    private void StartDialogue()
+    public void SetTalking(bool talking)
     {
-        if (dialogueUI == null)
-        {
-            Debug.LogWarning("Dialogue UI not assigned.");
-            return;
-        }
-
-        isTalking = true;
-
         if (patrol != null)
-            patrol.SetTalking(true);
-
-        dialogueUI.ShowDialogue(npcName, dialogue);
-    }
-
-    private void EndDialogue()
-    {
-        isTalking = false;
-
-        if (dialogueUI != null)
-            dialogueUI.HideDialogue();
-
-        if (patrol != null)
-            patrol.SetTalking(false);
+            patrol.SetTalking(talking);
     }
 
     private void OnDrawGizmosSelected()

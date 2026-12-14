@@ -239,4 +239,5 @@ MonoBehaviour:
   dialogueUI: {fileID: 0}
   npcName: Village Elder
   dialogue: Hello adventurer! Can you help our village?
+  dialogueLines: []
   interactionRange: 1
